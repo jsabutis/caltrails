@@ -2367,6 +2367,7 @@ svg[stroke="currentColor"] :is(path, circle, rect, line, polyline, polygon, elli
   list-style: none;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--gutter); /* the first picture lines up with the heading */
   scrollbar-width: none;
 }
 .photo-strip > li {

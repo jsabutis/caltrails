@@ -121,9 +121,10 @@ export function audit() {
     .filter((el) => !el.matches(cutOnPurpose) && getComputedStyle(el).whiteSpace === "nowrap" && el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0)
     .map((el) => ({ el: label(el), text: el.textContent.trim().slice(0, 40) }));
   // Content wider than its own scroll box: a page that scrolls sideways, or a list that does.
+  // The photo strip is the one list meant to.
   const overflowX =
     document.documentElement.scrollWidth > innerWidth ||
-    all.some((el) => getComputedStyle(el).overflowX !== "visible" && el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0 && !el.matches(`${cutOnPurpose}, input, .maplibregl-canvas-container, .maplibregl-map, canvas`));
+    all.some((el) => getComputedStyle(el).overflowX !== "visible" && el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0 && !el.matches(`${cutOnPurpose}, .photo-strip, input, .maplibregl-canvas-container, .maplibregl-map, canvas`));
   const min = contrast.reduce((m, c) => Math.min(m, c.ratio), Infinity);
   return { min: +min.toFixed(2), fails: contrast.filter((c) => c.ratio < 7), wraps, clipped, overflowX, checked: contrast.length };
 }
