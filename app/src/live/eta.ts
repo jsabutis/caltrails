@@ -8,7 +8,8 @@
 // horse it may fall to 0.08, about 60 km/h on the flat, so wheel speeds are not cut to a jog.
 //
 // The way to the car is decided here and nowhere else. The screen says "turn back" only when it
-// is sure that is the quicker way: the route is followed, the car is known to be where the
+// is sure that is the quicker way: the route is an out and back (a loop is finished, not turned
+// round on, so it only gets its time against sunset), the route is followed, the car is known to be where the
 // recording began, the direction of walking is known, and retracing beats going on by
 // ADVICE_MARGIN_S. Once shown, the advice stays until retracing is no longer quicker at all.
 // Otherwise the screen states times and leaves the way to the walker. Ways to the car: on along
@@ -154,6 +155,8 @@ export type RouteAhead = {
   climbToStartM: number;
   /** Its two ends are within CAR_M of each other: a loop, a lollipop, an out and back. */
   closed: boolean;
+  /** It comes back over its own path (route.ts isOutAndBack): the only route with a turnaround. */
+  outAndBack: boolean;
   /** The walk from each end to the car. */
   walkFromStartM: number;
   walkFromEndM: number;
@@ -184,7 +187,7 @@ function metres(a: LngLat, b: LngLat): number {
 export function routeAhead(
   line: ReadonlyArray<LngLat>,
   car: LngLat | null,
-  at: { lengthM: number; progressM: number; climbToEndM: number; climbToStartM: number; offM: number; heading: Heading; lastHeading?: Heading; turned?: boolean; wayBack?: boolean; startedAway?: boolean },
+  at: { lengthM: number; progressM: number; climbToEndM: number; climbToStartM: number; offM: number; heading: Heading; lastHeading?: Heading; turned?: boolean; wayBack?: boolean; startedAway?: boolean; outAndBack?: boolean },
 ): RouteAhead {
   const start = line[0] ?? [0, 0];
   const end = line[line.length - 1] ?? start;
@@ -192,6 +195,7 @@ export function routeAhead(
   return {
     ...at,
     wayBack: !!at.wayBack,
+    outAndBack: !!at.outAndBack,
     closed: metres(start, end) <= CAR_M,
     walkFromStartM: metres(start, where) * WALK_FACTOR,
     walkFromEndM: metres(end, where) * WALK_FACTOR,
@@ -279,7 +283,7 @@ export function eta(i: EtaInput): Eta {
       const heldS = onS ?? (r.lastHeading === 1 ? carViaEndS : r.lastHeading === -1 ? carViaStartS : null);
       const quicker = i.was ? heldS !== null && heldS - retraceS > 0 : onS !== null && onS - retraceS >= ADVICE_MARGIN_S;
       // Say nothing while going on is still in good time.
-      advise = back === null && !r.turned && !r.wayBack && quicker && (!!i.was || lateIn(onS ?? retraceS));
+      advise = r.outAndBack && back === null && !r.turned && !r.wayBack && quicker && (!!i.was || lateIn(onS ?? retraceS));
       const aheadS = r.closed ? Math.min(carViaEndS, carViaStartS) : (onS ?? carViaEndS);
       // Off the line, the way ahead has to win clearly before its time is the one shown.
       const bestS = aheadS <= retraceS - (off ? ADVICE_MARGIN_S : 0) ? aheadS : retraceS;
