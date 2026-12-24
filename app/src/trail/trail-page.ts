@@ -453,7 +453,8 @@ export async function openTrail(h: HikeSummary, back?: () => void) {
     .catch(() => {});
 
   // The photo, the map, the detail record, the profile and the forecast arrive on their own.
-  void coverOf(h, true).then((c) => {
+  const cover = coverOf(h, true).catch(() => null);
+  void cover.then((c) => {
     if (!page.closed) showPageCover(layer.querySelector<HTMLElement>(".trail-cover")!, c, h);
   });
   // The park's name is a way to its page once the hike list is in.
@@ -509,7 +510,9 @@ export async function openTrail(h: HikeSummary, back?: () => void) {
       log("TRAIL_DETAIL_ERROR", { id: h.id, error: String(err) });
     }
   }
-  photos = await photosForHike(packs.file("photos"), h.id);
+  // The one at the top of the page is not shown again in the strip.
+  const top = (await cover)?.photo.file;
+  photos = (await photosForHike(packs.file("photos"), h.id)).filter((p) => p.file !== top);
   if (page.closed) return;
   render();
   weather = await forecastFor(h.start[1], h.start[0]);

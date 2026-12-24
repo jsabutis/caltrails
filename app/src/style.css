@@ -2385,14 +2385,14 @@ svg[stroke="currentColor"] :is(path, circle, rect, line, polyline, polygon, elli
   background: var(--card);
 }
 .photo figcaption {
-  margin-top: 6px;
   font-size: 13px;
   line-height: 1.35;
 }
 .photo figcaption a {
   color: var(--ink-2);
-  display: inline-block;
-  min-height: 24px;
+  display: flex;
+  align-items: center;
+  min-height: 48px;
   overflow-wrap: anywhere;
 }
 

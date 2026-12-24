@@ -63,18 +63,38 @@ export type Heading = -1 | 0 | 1;
 const HEADING_SPAN_M = 200;
 const HEADING_MIN_M = 120;
 const TURNED_M = 20;
+/** Walking against the last clear direction for this far, by the phone's own course, is a turn. */
+const AGAINST_M = 8;
 
-/** Which way you are moving along the route, from your progress over the last 200 m walked. */
+/**
+ * Which way you are moving along the route, from your progress over the last 200 m walked. The
+ * course each fix carries flips as soon as you turn round, so with progress it shows a turn
+ * within a few steps, long before progress alone could.
+ */
 export class HeadingTracker {
   /** The last direction that was clear. */
   last: Heading = 0;
   /** Progress has just started running the other way. */
   turned = false;
   private seen: Array<{ walked: number; at: number }> = [];
+  /** Where walking against `last` began, and how many fixes have said so since. */
+  private against: { walked: number; at: number; fixes: number; seenAt: number } | null = null;
 
-  push(walkedM: number, progressM: number | null): Heading {
+  /** `along`: the cosine between your course and the route's direction here (courseAlong). */
+  push(walkedM: number, progressM: number | null, along: number | null = null): Heading {
     this.turned = false;
-    if (progressM === null) return 0;
+    if (progressM === null) {
+      this.against = null;
+      return 0;
+    }
+    if (this.turnedByCourse(walkedM, progressM, along)) {
+      // What came before the turn says nothing about the new direction, so it is dropped.
+      this.last = this.last === 1 ? -1 : 1;
+      this.seen = [{ walked: walkedM, at: progressM }];
+      this.against = null;
+      this.turned = true;
+      return 0;
+    }
     const last = this.seen[this.seen.length - 1];
     // A jump along the line (the other end of a loop, the other leg) is not movement.
     if (last && Math.abs(progressM - last.at) > (walkedM - last.walked) * 1.5 + 100) this.seen = [];
@@ -95,6 +115,34 @@ export class HeadingTracker {
     this.last = sign;
     return this.last;
   }
+
+  /** Three fixes or more facing the other way, over AGAINST_M walked, with progress falling too. */
+  private turnedByCourse(walkedM: number, progressM: number, along: number | null): boolean {
+    if (this.last === 0 || along === null) return false;
+    if (along * this.last > -0.5) {
+      this.against = null;
+      return false;
+    }
+    this.against ??= { walked: walkedM, at: progressM, fixes: 0, seenAt: NaN };
+    const a = this.against;
+    // The screen redraws between fixes; the same reading twice counts once.
+    if (a.seenAt !== walkedM) a.fixes++;
+    a.seenAt = walkedM;
+    return a.fixes >= 3 && walkedM - a.walked >= AGAINST_M && (a.at - progressM) * this.last >= AGAINST_M / 2;
+  }
+}
+
+/** Slower than this a phone's course is noise. */
+const COURSE_MS = 0.5;
+
+/**
+ * How far your course agrees with the route's direction where you are: 1 the same way, -1 the
+ * other way. Null when standing, without a course, or off the line. `ahead` is the bearing of the
+ * route here, in degrees.
+ */
+export function courseAlong(fix: { brg: number | null; spd: number | null } | null, ahead: number | null, offM: number): number | null {
+  if (!fix || fix.brg === null || fix.spd === null || fix.spd < COURSE_MS || ahead === null || offM > OFF_ROUTE_M) return null;
+  return Math.cos(((fix.brg - ahead) * Math.PI) / 180);
 }
 
 /** A followed route as seen from where you are. */

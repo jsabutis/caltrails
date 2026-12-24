@@ -9,7 +9,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const { HeadingTracker, carLines, pathFacts, routeAhead, eta, isDark, paceFactor, positionAfter, ruleHours, secondsFor } = await import(join(HERE, "../eta.ts"));
+const { HeadingTracker, courseAlong, carLines, pathFacts, routeAhead, eta, isDark, paceFactor, positionAfter, ruleHours, secondsFor } = await import(join(HERE, "../eta.ts"));
 const { joinLines, hikeLine, wayBackLine, lengthOf, endsAtStart, climbToEach, indexAt } = await import(join(HERE, "../route.ts"));
 const { dist, nearestOn, cumulative, simplify } = await import(join(HERE, "../geo.ts"));
 
@@ -291,8 +291,37 @@ check(near(dist([-122.5, 37.8], [-122.5, 37.8001]), 11.12, 0.01), "dist: 0.0001 
     latestDropped = Math.max(latestDropped, dropped ?? Infinity);
   }
   check(neverSeen === 0 && latestSeen <= 45 && falseTurns === 0, `${walks} turn-rounds: turned seen within ${latestSeen} s, ${neverSeen} missed, ${falseTurns} false`);
-  // Accepted limit: the old "If you carry on" time stays for up to 80 s after a turn-round.
-  check(latestDropped <= 80, `after turning round the old onward advice is gone within ${latestDropped} s`);
+  check(latestDropped <= 45, `after turning round the old onward advice is gone within ${latestDropped} s`);
+}
+
+// The same with GPS drift, slow to brisk, a fix every 1 to 5 s, and the course each fix carries
+// (about 20 degrees out). No onward time for the old direction may outlast 25 s.
+{
+  let latest = 0, falseTurns = 0, walks = 0;
+  for (const speed of [0.7, 1, 1.3]) for (const every of [1, 2, 5]) for (const noise of [3, 6, 10]) for (const from of [1, 2, 3]) {
+    let seed = from * 7919;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const gauss = () => Math.sqrt(-2 * Math.log(rnd())) * Math.cos(2 * Math.PI * rnd());
+    const tracker = new HeadingTracker();
+    const keep = Math.exp(-every / 60);
+    const n = Math.round(2400 / (speed * every));
+    let was = false, drift = 0, gone = null;
+    for (let k = 1; k <= n + Math.round(150 / every); k++) {
+      const walked = k * speed * every;
+      drift = drift * keep + gauss() * noise * Math.sqrt(1 - keep * keep);
+      const p = Math.max(0, (k <= n ? walked : 2 * n * speed * every - walked) + drift);
+      const along = courseAlong({ brg: (k <= n ? 90 : 270) + gauss() * 20, spd: speed }, 90, 0);
+      const heading = tracker.push(walked, p, along);
+      if (k <= n && tracker.turned) falseTurns++;
+      const got = eta({ nowMs: 0, distanceM: walked, movingS: walked * 0.72, climbM: 0, descentM: 0, sunsetMs: 40 * 60_000, was, route: { lengthM: 8000, progressM: p, climbToEndM: 0, climbToStartM: 0, closed: true, walkFromStartM: 0, walkFromEndM: 0, offM: 0, heading, lastHeading: tracker.last, turned: tracker.turned, fixed: true, carKnown: true, wayBack: false } });
+      was = got.advise;
+      if (k > n) gone = got.advise || heading === 1 ? null : gone ?? (k - n) * every;
+    }
+    walks++;
+    latest = Math.max(latest, gone ?? Infinity);
+  }
+  check(latest <= 25 && falseTurns === 0, `${walks} turn-rounds with a course: the old onward time is gone within ${latest} s, ${falseTurns} false`);
+  check(courseAlong({ brg: 90, spd: 0.2 }, 90, 0) === null && courseAlong({ brg: null, spd: 1 }, 90, 0) === null && courseAlong({ brg: 90, spd: 1 }, 90, 60) === null, "course: not read when standing, missing or off the line");
 }
 
 // ---- where the car is -------------------------------------------------------------------------
