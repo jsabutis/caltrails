@@ -37,18 +37,18 @@
     "test": "node --experimental-strip-types scripts/test.mjs"
   },
   "dependencies": {
-    "@capacitor/android": "8.6.2",
-    "@capacitor/core": "8.6.2",
+    "@capacitor/android": "8.7.1",
+    "@capacitor/core": "8.7.1",
     "@protomaps/basemaps": "5.7.2",
     "maplibre-contour": "0.2.0",
-    "maplibre-gl": "6.20.0",
+    "maplibre-gl": "6.23.0",
     "pmtiles": "4.5.0",
     "switchback-recorder": "file:native/switchback-recorder"
   },
   "devDependencies": {
-    "@capacitor/cli": "8.6.2",
+    "@capacitor/cli": "8.7.1",
     "geotiff": "3.0.5",
     "typescript": "5.9.3",
-    "vite": "8.3.8"
+    "vite": "8.4.5"
   }
 }
