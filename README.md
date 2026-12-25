@@ -6,6 +6,12 @@
 An offline hiking app for Android. Topo maps, trail search, live position on the trail and a hike recorder all run on the phone, so nothing breaks when the signal does.
 
 <p align="center">
+  <img src="docs/screenshots/live.gif" alt="A sample hike being recorded, with the map, distance, climb and turnaround time updating" width="300">
+  <br>
+  Live recording of a made-up sample walk, sped up.
+</p>
+
+<p align="center">
   <img src="docs/screenshots/explore.png" alt="Explore tab listing curated hikes with distance, climb, time and difficulty" width="230">
   <img src="docs/screenshots/map.jpg" alt="Map tab showing Mount Tamalpais with contour lines, hill shading and trails colored by difficulty" width="230">
   <img src="docs/screenshots/you.png" alt="You tab in dark mode with weekly distance bars and hiking milestones" width="230">
@@ -36,6 +42,23 @@ The app is a web app in a Capacitor shell. Maps and data come from region packs,
 4. **Recap** (`recap/` and `worker/`). The recap page and the Worker that stores recaps in R2. The phone holds the share secret, and recaps live at unguessable addresses.
 
 The original codename was Switchback, so a few identifiers, such as the Android package `com.reductivist.switchback`, keep the old name on purpose. Renaming them would orphan existing installs.
+
+## Install the APK
+
+You can try CalTrails without building it. You need an Android phone and a computer with [adb](https://developer.android.com/tools/adb).
+
+1. Download `caltrails-0.1.0.apk` and `caltrails-marin-pack.zip` from the [latest release](https://github.com/jsabutis/caltrails/releases/latest).
+2. Install the APK, then open the app once.
+3. Unzip the pack and copy the files to your phone with the commands below.
+
+```sh
+adb install caltrails-0.1.0.apk
+unzip caltrails-marin-pack.zip -d marin
+adb shell mkdir -p /sdcard/Android/data/com.reductivist.switchback/files/packs
+adb push marin/. /sdcard/Android/data/com.reductivist.switchback/files/packs/
+```
+
+Close CalTrails fully and open it again to load the maps.
 
 ## Run it in a browser
 
